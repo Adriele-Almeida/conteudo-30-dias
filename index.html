@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaFlow 2026 - Planejador de Conteúdo Instagram</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel Standalone -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Space Grotesk', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        .no-scrollbar::-webkit-scrollbar { 
+            display: none; 
+        }
+        .no-scrollbar { 
+            -ms-overflow-style: none;
+            scrollbar-width: none; 
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+        const { 
+            CheckCircle2, 
+            Circle, 
+            Video, 
+            Layers, 
+            Image: ImageIcon, 
+            MessageSquare, 
+            Zap,
+            Target
+        } = lucide;
+
+        // CONFIGURAÇÃO FIREBASE - SUBSTITUA COM SUAS CREDENCIAIS
+        const firebaseConfig = {
+            apiKey: "SUA_API_KEY_AQUI",
+            authDomain: "seu-projeto.firebaseapp.com",
+            projectId: "seu-projeto",
+            storageBucket: "seu-projeto.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef123456"
+        };
+
+        // Inicializar Firebase
+        let app, auth, db;
+        try {
+            app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            db = firebase.firestore();
+        } catch (error) {
+            console.error("Erro ao inicializar Firebase:", error);
+        }
+
+        const appId = 'instaflow-2026-v1';
+
+        // DADOS DO CALENDÁRIO
+        const CALENDAR_DATA = [
+            { day: 1, week: 1, type: 'Reel', title: 'Desmistificando o Algoritmo 2026', time: '10h', story: 'Qual seu maior desafio no Instagram?' },
+            { day: 2, week: 1, type: 'Carrossel', title: 'O Novo SEO Visual (2026)', time: '19h', story: 'Mitos do Algoritmo 2026' },
+            { day: 3, week: 1, type: 'Reel', title: 'O Poder do SEO Visual', time: '10h', story: 'Ferramenta de IA Favorita' },
+            { day: 4, week: 1, type: 'Carrossel', title: '5 Ferramentas de IA Gratuitas', time: '19h', story: 'Bastidores da Criação' },
+            { day: 5, week: 1, type: 'Reel', title: '3 Ferramentas IA p/ Criadores', time: '10h', story: 'Q&A sobre SEO Visual' },
+            { day: 6, week: 1, type: 'Carrossel', title: 'SEO para Reels: 3 Dicas', time: '19h', story: 'Enquete: Reels ou Carrossel?' },
+            { day: 7, week: 1, type: 'Imagem Única', title: 'Ação Vence o Medo', time: '10h', story: 'Dica Rápida de Produtividade' },
+            { day: 8, week: 2, type: 'Reel', title: 'ChatGPT: Ideias Infinitas', time: '10h', story: 'Qual seu maior objetivo?' },
+            { day: 9, week: 2, type: 'Carrossel', title: 'ChatGPT para Instagram', time: '19h', story: 'Verdade ou Mito sobre CTAs' },
+            { day: 10, week: 2, type: 'Reel', title: 'Atualização: Mudanças no Algoritmo', time: '10h', story: 'Qual IA você quer aprender?' },
+            { day: 11, week: 2, type: 'Carrossel', title: 'Como se adaptar às mudanças', time: '19h', story: 'Seu maior aprendizado' },
+            { day: 12, week: 2, type: 'Reel', title: '3 Tipos de Conteúdo Viral', time: '10h', story: 'Enquete: Educativo ou Inspiracional?' },
+            { day: 13, week: 2, type: 'Carrossel', title: 'Conteúdos que geram salvamentos', time: '19h', story: 'Q&A sobre Calendário' },
+            { day: 14, week: 2, type: 'Imagem Única', title: 'O Segredo do Algoritmo', time: '10h', story: 'Dica Rápida de SEO' },
+            { day: 15, week: 3, type: 'Reel', title: 'CTAs Irresistíveis', time: '10h', story: 'Objeção para usar IA?' },
+            { day: 16, week: 3, type: 'Carrossel', title: 'Transforme Views em Ações', time: '19h', story: 'Enquete: Usa Storytelling?' },
+            { day: 17, week: 3, type: 'Reel', title: 'Mitos do Alcance Orgânico', time: '10h', story: 'Bastidores do trabalho' },
+            { day: 18, week: 3, type: 'Carrossel', title: 'Estratégia de Alcance Real', time: '19h', story: 'Q&A sobre Estratégia' },
+            { day: 19, week: 3, type: 'Reel', title: 'Calendário em 3 Passos', time: '10h', story: 'Dica: Humanidade Radical' },
+            { day: 20, week: 3, type: 'Carrossel', title: 'Criando seu Calendário', time: '19h', story: 'Enquete: Melhor horário?' },
+            { day: 21, week: 3, type: 'Imagem Única', title: 'IA: Aliada, Não Substituta', time: '10h', story: 'Desafio com o tempo' },
+            { day: 22, week: 4, type: 'Reel', title: 'Humanidade Radical vs IA', time: '10h', story: 'Dica: CTA para Direct' },
+            { day: 23, week: 4, type: 'Carrossel', title: 'Como se Destacar na Era Digital', time: '19h', story: 'O que você mais consome?' },
+            { day: 24, week: 4, type: 'Reel', title: 'Storytelling para Negócios', time: '10h', story: 'Q&A sobre Vendas' },
+            { day: 25, week: 4, type: 'Carrossel', title: 'Conecte e Venda Mais', time: '19h', story: 'Dica: Aumentar Salvamentos' },
+            { day: 26, week: 4, type: 'Reel', title: 'Estratégia que Converte', time: '10h', story: 'Lives ou vídeos curtos?' },
+            { day: 27, week: 4, type: 'Carrossel', title: 'Funil de Conteúdo Instagram', time: '19h', story: 'Aprendizado com IA' },
+            { day: 28, week: 4, type: 'Imagem Única', title: 'Autenticidade é Poder', time: '10h', story: 'Dica: Engajamento Stories' },
+            { day: 29, week: 4, type: 'Reel', title: 'Revisão da Semana', time: '10h', story: 'Qual tema quer ver mais?' },
+            { day: 30, week: 4, type: 'Carrossel', title: 'Insights do Mês', time: '19h', story: 'Resumo do Mês' },
+        ];
+
+        function App() {
+            const [user, setUser] = useState(null);
+            const [completed, setCompleted] = useState({});
+            const [activeWeek, setActiveWeek] = useState(1);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                const initAuth = async () => {
+                    try {
+                        await auth.signInAnonymously();
+                    } catch (error) {
+                        console.error("Erro na autenticação:", error);
+                        setLoading(false);
+                    }
+                };
+                
+                initAuth();
+                
+                const unsubscribe = auth.onAuthStateChanged(setUser);
+                return () => unsubscribe();
+            }, []);
+
+            useEffect(() => {
+                if (!user) return;
+                
+                const docRef = db.collection('artifacts')
+                    .doc(appId)
+                    .collection('users')
+                    .doc(user.uid)
+                    .collection('settings')
+                    .doc('progress');
+                
+                const unsubscribe = docRef.onSnapshot(
+                    (snap) => {
+                        if (snap.exists) {
+                            setCompleted(snap.data());
+                        }
+                        setLoading(false);
+                    },
+                    (error) => {
+                        console.error("Erro ao carregar progresso:", error);
+                        setLoading(false);
+                    }
+                );
+                
+                return () => unsubscribe();
+            }, [user]);
+
+            const toggleTask = async (taskId) => {
+                if (!user) return;
+                
+                const newState = { ...completed, [taskId]: !completed[taskId] };
+                setCompleted(newState);
+                
+                try {
+                    await db.collection('artifacts')
+                        .doc(appId)
+                        .collection('users')
+                        .doc(user.uid)
+                        .collection('settings')
+                        .doc('progress')
+                        .set(newState);
+                } catch (error) {
+                    console.error("Erro ao salvar:", error);
+                }
+            };
+
+            const progress = useMemo(() => {
+                const total = CALENDAR_DATA.length * 2;
+                const done = Object.values(completed).filter(Boolean).length;
+                return Math.round((done / total) * 100) || 0;
+            }, [completed]);
+
+            const getIcon = (type) => {
+                switch (type) {
+                    case 'Reel': 
+                        return React.createElement(Video, { className: "text-cyan-400", size: 18 });
+                    case 'Carrossel': 
+                        return React.createElement(Layers, { className: "text-blue-400", size: 18 });
+                    default: 
+                        return React.createElement(ImageIcon, { className: "text-indigo-400", size: 18 });
+                }
+            };
+
+            if (loading) {
+                return (
+                    <div className="min-h-screen bg-[#020617] flex items-center justify-center">
+                        <div className="w-12 h-12 border-4 border-cyan-500/20 border-t-cyan-500 rounded-full animate-spin shadow-[0_0_15px_rgba(6,182,212,0.5)]"></div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-[#020617] text-slate-100 font-sans selection:bg-cyan-500/30">
+                    {/* Header */}
+                    <header className="sticky top-0 z-50 bg-[#020617]/90 backdrop-blur-xl border-b border-blue-900/40 p-6 shadow-2xl">
+                        <div className="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+                            <div className="text-center md:text-left">
+                                <h1 className="text-3xl font-black tracking-tighter bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 bg-clip-text text-transparent uppercase italic">
+                                    InstaFlow 2026
+                                </h1>
+                                <div className="flex items-center gap-2 text-slate-400 text-xs font-bold mt-1 tracking-widest uppercase">
+                                    {React.createElement(Zap, { size: 12, className: "text-yellow-400 animate-pulse" })}
+                                    Sincronização de Dados Ativa
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-6 bg-slate-900/50 p-4 rounded-2xl border border-blue-500/20 shadow-inner">
+                                <div className="text-right">
+                                    <p className="text-[10px] uppercase font-black text-slate-500 tracking-widest">Performance Global</p>
+                                    <p className="text-3xl font-mono font-black text-cyan-400 drop-shadow-[0_0_10px_rgba(34,211,238,0.6)]">
+                                        {progress}%
+                                    </p>
+                                </div>
+                                <div className="relative w-14 h-14">
+                                    <svg className="w-full h-full -rotate-90">
+                                        <circle cx="28" cy="28" r="24" stroke="currentColor" strokeWidth="4" fill="transparent" className="text-slate-800" />
+                                        <circle cx="28" cy="28" r="24" stroke="currentColor" strokeWidth="4" fill="transparent" 
+                                            strokeDasharray="150.8" strokeDashoffset={150.8 - (150.8 * progress) / 100}
+                                            className="text-cyan-500 transition-all duration-1000 ease-out" strokeLinecap="round" />
+                                    </svg>
+                                    {React.createElement(Target, { 
+                                        size: 16, 
+                                        className: "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-cyan-500" 
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Abas de Semanas */}
+                        <div className="max-w-4xl mx-auto mt-6 flex justify-between gap-2 overflow-x-auto pb-2 no-scrollbar">
+                            {[1, 2, 3, 4].map(w => (
+                                <button 
+                                    key={w} 
+                                    onClick={() => setActiveWeek(w)}
+                                    className={`flex-1 min-w-[100px] py-3 rounded-xl font-black text-xs uppercase tracking-tighter transition-all border ${
+                                        activeWeek === w 
+                                            ? 'bg-blue-600 border-cyan-400 text-white shadow-[0_0_20px_rgba(37,99,235,0.4)]' 
+                                            : 'bg-slate-900 border-slate-800 text-slate-500'
+                                    }`}
+                                >
+                                    Semana {w}
+                                </button>
+                            ))}
+                        </div>
+                    </header>
+
+                    {/* Grid de Conteúdo */}
+                    <main className="max-w-4xl mx-auto p-6 pb-32 space-y-6">
+                        {CALENDAR_DATA.filter(d => d.week === activeWeek).map((item) => {
+                            const feedId = `day${item.day}_feed`;
+                            const storyId = `day${item.day}_story`;
+
+                            return (
+                                <div key={item.day} className="group relative bg-slate-900/40 border border-blue-900/30 rounded-[2rem] overflow-hidden transition-all hover:border-cyan-500/40">
+                                    <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-cyan-500 to-blue-600 opacity-20"></div>
+                                    
+                                    <div className="p-6 md:p-8">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <span className="bg-cyan-500/10 text-cyan-400 text-xs font-black px-4 py-1.5 rounded-full border border-cyan-500/20 uppercase tracking-widest">
+                                                Dia {item.day}
+                                            </span>
+                                            <div className="h-px flex-1 bg-gradient-to-r from-cyan-500/20 to-transparent"></div>
+                                        </div>
+
+                                        <div className="grid md:grid-cols-2 gap-6">
+                                            {/* Task 1: Feed */}
+                                            <div 
+                                                onClick={() => toggleTask(feedId)} 
+                                                className={`cursor-pointer p-5 rounded-2xl border transition-all flex items-start gap-4 ${
+                                                    completed[feedId] 
+                                                        ? 'bg-emerald-500/10 border-emerald-500/30' 
+                                                        : 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800/80'
+                                                }`}
+                                            >
+                                                <div className="mt-1">
+                                                    {completed[feedId] 
+                                                        ? React.createElement(CheckCircle2, { className: "text-emerald-400", size: 28 })
+                                                        : React.createElement(Circle, { className: "text-slate-600", size: 28 })
+                                                    }
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        {getIcon(item.type)}
+                                                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                            {item.type} • {item.time}
+                                                        </span>
+                                                    </div>
+                                                    <h4 className={`text-sm md:text-base font-bold leading-tight ${
+                                                        completed[feedId] ? 'text-slate-500 line-through' : 'text-white'
+                                                    }`}>
+                                                        {item.title}
+                                                    </h4>
+                                                </div>
+                                            </div>
+
+                                            {/* Task 2: Story */}
+                                            <div 
+                                                onClick={() => toggleTask(storyId)} 
+                                                className={`cursor-pointer p-5 rounded-2xl border transition-all flex items-start gap-4 ${
+                                                    completed[storyId] 
+                                                        ? 'bg-emerald-500/10 border-emerald-500/30' 
+                                                        : 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800/80'
+                                                }`}
+                                            >
+                                                <div className="mt-1">
+                                                    {completed[storyId] 
+                                                        ? React.createElement(CheckCircle2, { className: "text-emerald-400", size: 28 })
+                                                        : React.createElement(Circle, { className: "text-slate-600", size: 28 })
+                                                    }
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        {React.createElement(MessageSquare, { className: "text-pink-500", size: 18 })}
+                                                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                            Story Interativo
+                                                        </span>
+                                                    </div>
+                                                    <p className={`text-sm italic ${
+                                                        completed[storyId] ? 'text-slate-500 line-through' : 'text-slate-300'
+                                                    }`}>
+                                                        "{item.story}"
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </main>
+
+                    {/* Status Bar */}
+                    <footer className="fixed bottom-0 left-0 right-0 bg-[#020617]/95 border-t border-blue-900/50 p-4 backdrop-blur-2xl z-50">
+                        <div className="max-w-4xl mx-auto flex justify-between items-center text-[10px] font-black uppercase tracking-[0.2em]">
+                            <div className="flex items-center gap-4">
+                                <span className="text-slate-500">
+                                    User Node: <span className="text-cyan-400">{user?.uid.slice(0, 8)}...</span>
+                                </span>
+                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                            </div>
+                            <p className="text-slate-500 hidden sm:block italic">Estratégia Instagram 2026 - Digital Core</p>
+                            <div className="text-cyan-400 border border-cyan-400/20 px-3 py-1 rounded">Sincronizado</div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        // Renderizar o app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+
+        // Inicializar ícones do Lucide
+        lucide.createIcons();
+    </script>
+</body>
+</html>
