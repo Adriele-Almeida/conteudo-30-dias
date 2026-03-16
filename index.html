@@ -154,6 +154,79 @@
                 }
             };
 
+            // Ícone de checkbox futurista
+            const CheckboxIcon = ({ checked }) => {
+                if (checked) {
+                    return React.createElement('div', {
+                        className: 'relative w-7 h-7 flex items-center justify-center'
+                    },
+                        React.createElement('svg', {
+                            className: 'w-full h-full',
+                            viewBox: '0 0 28 28',
+                            fill: 'none'
+                        },
+                            // Círculo externo brilhante
+                            React.createElement('circle', {
+                                cx: '14',
+                                cy: '14',
+                                r: '13',
+                                className: 'stroke-emerald-400',
+                                strokeWidth: '2',
+                                fill: 'none',
+                                style: { filter: 'drop-shadow(0 0 8px rgba(52, 211, 153, 0.6))' }
+                            }),
+                            // Círculo interno preenchido
+                            React.createElement('circle', {
+                                cx: '14',
+                                cy: '14',
+                                r: '9',
+                                className: 'fill-emerald-500/30'
+                            }),
+                            // Check mark
+                            React.createElement('path', {
+                                d: 'M9 14l3 3 6-6',
+                                className: 'stroke-emerald-400',
+                                strokeWidth: '2.5',
+                                strokeLinecap: 'round',
+                                strokeLinejoin: 'round'
+                            })
+                        )
+                    );
+                } else {
+                    return React.createElement('div', {
+                        className: 'relative w-7 h-7 flex items-center justify-center group-hover:scale-110 transition-transform'
+                    },
+                        React.createElement('svg', {
+                            className: 'w-full h-full',
+                            viewBox: '0 0 28 28',
+                            fill: 'none'
+                        },
+                            // Círculo externo
+                            React.createElement('circle', {
+                                cx: '14',
+                                cy: '14',
+                                r: '13',
+                                className: 'stroke-slate-600 group-hover:stroke-cyan-500',
+                                strokeWidth: '2',
+                                fill: 'none',
+                                style: { transition: 'all 0.3s ease' }
+                            }),
+                            // Círculo interno pontilhado
+                            React.createElement('circle', {
+                                cx: '14',
+                                cy: '14',
+                                r: '9',
+                                className: 'stroke-slate-700 group-hover:stroke-cyan-600',
+                                strokeWidth: '1',
+                                strokeDasharray: '4 4',
+                                fill: 'none',
+                                style: { transition: 'all 0.3s ease' }
+                            })
+                        )
+                    );
+                }
+            };
+
             return React.createElement('div', {
                 className: 'min-h-screen bg-[#020617] text-slate-100 font-sans selection:bg-cyan-500/30'
             }, 
@@ -275,15 +348,13 @@
                                     // Feed Task
                                     React.createElement('div', {
                                         onClick: () => toggleTask(feedId),
-                                        className: `cursor-pointer p-5 rounded-2xl border transition-all flex items-start gap-4 ${
+                                        className: `group cursor-pointer p-5 rounded-2xl border transition-all flex items-start gap-4 ${
                                             completed[feedId] 
                                                 ? 'bg-emerald-500/10 border-emerald-500/30' 
-                                                : 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800/80'
+                                                : 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800/80 hover:border-cyan-500/30'
                                         }`
                                     },
-                                        React.createElement('div', {
-                                            className: 'mt-1 text-2xl'
-                                        }, completed[feedId] ? '✅' : '⭕'),
+                                        React.createElement(CheckboxIcon, { checked: completed[feedId] }),
                                         React.createElement('div', {
                                             className: 'flex-1'
                                         },
@@ -305,15 +376,13 @@
                                     // Story Task
                                     React.createElement('div', {
                                         onClick: () => toggleTask(storyId),
-                                        className: `cursor-pointer p-5 rounded-2xl border transition-all flex items-start gap-4 ${
+                                        className: `group cursor-pointer p-5 rounded-2xl border transition-all flex items-start gap-4 ${
                                             completed[storyId] 
                                                 ? 'bg-emerald-500/10 border-emerald-500/30' 
-                                                : 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800/80'
+                                                : 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800/80 hover:border-pink-500/30'
                                         }`
                                     },
-                                        React.createElement('div', {
-                                            className: 'mt-1 text-2xl'
-                                        }, completed[storyId] ? '✅' : '⭕'),
+                                        React.createElement(CheckboxIcon, { checked: completed[storyId] }),
                                         React.createElement('div', {
                                             className: 'flex-1'
                                         },
